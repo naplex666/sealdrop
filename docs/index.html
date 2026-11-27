@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SealDrop — Private Airdrop Eligibility</title>
+<meta name="description" content="SealDrop seals your wallet list and eligibility programs inside a Terminal 3 TEE vault. A granted agent asks yes or no per program and only ever gets booleans back.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%237c2230'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23f6ecec' stroke-width='1.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="ledger">
+  <header class="masthead">
+    <div class="masthead-text">
+      <h1>SealDrop</h1>
+      <p class="tagline">Your wallets, sealed. The answer is just yes or no.</p>
+      <p class="intro">
+        Put your wallet list and the programs you care about inside a sealed
+        vault on Terminal&nbsp;3. Someone checking you only ever learns one
+        thing per program: eligible, yes or no. They never see your wallets,
+        your balances, or which wallet passed.
+      </p>
+    </div>
+    <div class="seal" id="seal" role="img" aria-label="Vault seal: closed">
+      <span class="seal-ring"></span>
+      <span class="seal-word" id="seal-word">Sealed</span>
+      <span class="seal-sub" id="seal-sub">vault closed</span>
+    </div>
+  </header>
+
+  <nav class="links">
+    <a href="https://github.com/naplex666/sealdrop">Repository</a>
+    <a href="https://docs.terminal3.io">Terminal&nbsp;3 docs</a>
+    <a href="https://github.com/Terminal-3/agent-vault-starter/issues/3">Issue #3: node rejects execution</a>
+  </nav>
+
+  <div id="paused-banner" class="banner" hidden>
+    <strong>Checks are paused.</strong>
+    The Terminal&nbsp;3 testnet node currently rejects contract execution
+    (WASI version mismatch, see
+    <a href="https://github.com/Terminal-3/agent-vault-starter/issues/3">issue&nbsp;#3</a>).
+    Your wallets are not stored. Nothing on this page is a result.
+  </div>
+
+  <section id="status-section" aria-labelledby="status-heading">
+    <h2 id="status-heading">Live status</h2>
+    <p id="status-error" class="muted" hidden>Status snapshot unavailable.</p>
+
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-label">People sealed in</div>
+        <div class="kpi-value" id="kpi-users">—</div>
+        <div class="kpi-note">unique user DIDs</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Eligibility checks</div>
+        <div class="kpi-value" id="kpi-checks">—</div>
+        <div class="kpi-note">total checks run</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Eligible rate</div>
+        <div class="kpi-value" id="kpi-rate">—</div>
+        <div class="kpi-note" id="kpi-rate-note">no checks yet</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Credits used</div>
+        <div class="kpi-value" id="kpi-credits">—</div>
+        <div class="kpi-note" id="kpi-credits-note">not published yet</div>
+      </div>
+    </div>
+
+    <table class="deploy-table">
+      <caption>Deployment</caption>
+      <tbody>
+        <tr><th scope="row">Contract</th><td id="deploy-contract">Loading…</td></tr>
+        <tr><th scope="row">Contract ID</th><td id="deploy-id">Loading…</td></tr>
+        <tr id="deploy-vault-row" hidden><th scope="row">Vault contract ID</th><td id="deploy-vault-id">—</td></tr>
+        <tr><th scope="row">Version</th><td id="deploy-version">Loading…</td></tr>
+        <tr><th scope="row">Status</th><td id="deploy-status">Loading…</td></tr>
+        <tr><th scope="row">Agent</th><td id="deploy-agent">Loading…</td></tr>
+        <tr><th scope="row">Tenant DID</th><td id="deploy-tenant">Loading…</td></tr>
+      </tbody>
+    </table>
+    <p class="muted small">Data as of <span id="data-as-of">—</span> (last published snapshot, <code>data.json</code>). Zeros below are real zeros from that snapshot, not placeholders.</p>
+  </section>
+
+  <section aria-labelledby="how-heading">
+    <h2 id="how-heading">How it works</h2>
+    <ol class="steps">
+      <li><strong>Connect your wallet</strong> (MetaMask, BSC mainnet) and paste your own free T3N testnet claim key.</li>
+      <li><strong>Show your ID</strong> — the SDK turns your key into your DID. The key never leaves this tab except to the T3N node, through the SDK.</li>
+      <li><strong>Seal your wallets and programs.</strong> Only the vault contract can read them back.</li>
+      <li><strong>Check one program.</strong> The answer is a single yes or no. The agent's version of the same check runs from the Node script in the repo.</li>
+    </ol>
+    <p class="muted small">
+      Demo programs: <code>demo-bnb</code> — holds at least 0.001 BNB on BSC;
+      <code>demo-usdt</code> — holds at least 1 USDT on BSC. You count as
+      eligible when <em>any</em> sealed wallet meets the bar. Nobody learns which one.
+    </p>
+  </section>
+
+  <section aria-labelledby="check-heading">
+    <h2 id="check-heading">Seal &amp; check</h2>
+
+    <p id="sdk-status" class="muted">Loading Terminal&nbsp;3 SDK…</p>
+
+    <div class="field">
+      <label for="wallet-address">Wallet</label>
+      <div class="row">
+        <input id="wallet-address" type="text" readonly placeholder="Not connected" aria-label="Connected wallet address">
+        <button id="connect-wallet" type="button">Connect MetaMask</button>
+      </div>
+      <p id="wallet-note" class="muted small">MetaMask on BSC mainnet (chain&nbsp;56). If you are on another chain, a switch will be offered.</p>
+    </div>
+
+    <div class="field">
+      <label for="claim-key">Your T3N testnet claim key</label>
+      <div class="row">
+        <input id="claim-key" type="password" autocomplete="off" placeholder="Paste your own free claim key from terminal3.io/claim-page" aria-label="T3N testnet claim key">
+        <button id="derive-did" type="button">Show my ID</button>
+        <button id="clear-key" type="button" class="secondary">Forget key</button>
+      </div>
+      <p class="muted small">
+        Kept only in this tab’s <code>sessionStorage</code>. It is never sent
+        anywhere except the T3N node, via the SDK. Get a free key at
+        <a href="https://terminal3.io/claim-page">terminal3.io/claim-page</a>.
+      </p>
+      <p>Your DID: <code id="did-value">—</code></p>
+    </div>
+
+    <div class="field">
+      <label for="wallets">Wallets to seal (one address per line, 1–10)</label>
+      <textarea id="wallets" rows="4" placeholder="0x…"></textarea>
+    </div>
+
+    <div class="field">
+      <fieldset>
+        <legend>Programs to seal</legend>
+        <label class="check"><input type="checkbox" id="prog-demo-bnb" checked> <code>demo-bnb</code> — at least 0.001 BNB on BSC</label>
+        <label class="check"><input type="checkbox" id="prog-demo-usdt" checked> <code>demo-usdt</code> — at least 1 USDT on BSC</label>
+      </fieldset>
+    </div>
+
+    <div class="field">
+      <label for="program-to-check">Program to check</label>
+      <select id="program-to-check">
+        <option value="demo-bnb">demo-bnb</option>
+        <option value="demo-usdt">demo-usdt</option>
+      </select>
+    </div>
+
+    <button id="seal-check" type="button" disabled>Seal &amp; check</button>
+    <p id="gate-note" class="muted small"></p>
+
+    <div class="field">
+      <h3>Result</h3>
+      <p id="result" class="muted">No check has run yet. Nothing here is a result until a real check completes.</p>
+      <p id="error" class="error" hidden></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="node-heading">
+    <h2 id="node-heading">No browser SDK? Use the Node script</h2>
+    <p>
+      If the browser SDK cannot load here, the check runs via the Node tenant
+      script in the repo — this page still shows live contract status and the
+      setup steps. From <code>my-t3n-app/</code>:
+    </p>
+    <pre><code>npx tsx --env-file=.env sealdrop.ts --register
+npx tsx --env-file=.env sealdrop.ts --store
+npx tsx --env-file=.env sealdrop.ts --grant
+npx tsx --env-file=.env sealdrop.ts --check --program demo-bnb</code></pre>
+    <p class="muted small">
+      The agent-side <code>check</code> call uses the agent API key and runs
+      from that script, never from this page. This page never asks for, stores,
+      or sends any API key besides your own claim key, above.
+    </p>
+  </section>
+
+  <footer>
+    <p class="muted small">
+      SealDrop runs on the Terminal&nbsp;3 T3N testnet. No analytics, no trackers.
+      Contract functions: <code>store</code>, <code>check</code>, <code>forget</code>.
+      See the <a href="https://github.com/naplex666/sealdrop">repo README</a> for the full contract API.
+    </p>
+  </footer>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

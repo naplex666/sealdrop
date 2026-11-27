@@ -1,0 +1,17 @@
+{
+  "agent_did": "did:t3n:a357e98ad6c0668766307a0523f319c2b49b0c2d",
+  "agent_name": "Vault Checker",
+  "contract_id": 1214,
+  "contract_name": "z:ab88a8aca1e24ec6b3a6154823170064d218019f:sealdrop",
+  "contract_version": "0.1.1",
+  "credits_consumed": null,
+  "eligible_checks": 0,
+  "generated_at": "2026-11-27T13:26:09.309Z",
+  "org_did": "did:t3n:fa7c9f10196dfe106ea31bd2dc6d6bc878efb8cf",
+  "status": "awaiting-execution",
+  "tenant_did": "did:t3n:ab88a8aca1e24ec6b3a6154823170064d218019f",
+  "total_checks": 0,
+  "total_stores": 0,
+  "unique_user_dids": 0,
+  "vault_contract_id": 1213
+}

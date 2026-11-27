@@ -1,0 +1,10 @@
+# Secrets and build output — never commit these.
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+*.log
+agent-output.tmp
+sealdrop/target/
+.DS_Store

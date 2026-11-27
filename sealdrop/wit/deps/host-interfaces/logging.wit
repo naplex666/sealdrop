@@ -1,0 +1,7 @@
+package host:interfaces@2.4.0;
+
+// Hand-authored from the official docs (docs.terminal3.io):
+// the walkthrough uses logging::info("...")? — a Result, error is string.
+interface logging {
+  info: func(message: string) -> result<_, string>;
+}

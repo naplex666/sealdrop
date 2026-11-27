@@ -1,0 +1,46 @@
+package host:interfaces@2.4.0;
+
+// Hand-authored from the official docs (docs.terminal3.io):
+// the http-with-placeholders tip shows hwp::call(&hwp::Request {
+// method: hwp::Verb::Post, url, headers: option<list<tuple<string,
+// string>>>, payload: option<list<u8>> }) returning a response read as
+// resp.code / resp.payload, and a typed HttpError with exactly these five
+// variants (the doc's format_http_error matches all five, no wildcard).
+// Plain `http` is the sibling interface in the same package; it is
+// declared here with the same request/response/error shape. The error
+// variant set is deliberately the full five: a guest that declares MORE
+// error variants than the host returns still links (the host's error type
+// is a subtype of the guest's); declaring fewer would not.
+interface http {
+  enum verb {
+    get,
+    post,
+    put,
+    patch,
+    delete,
+    head,
+    options,
+  }
+
+  record request {
+    method: verb,
+    url: string,
+    headers: option<list<tuple<string, string>>>,
+    payload: option<list<u8>>,
+  }
+
+  record response {
+    code: u16,
+    payload: list<u8>,
+  }
+
+  variant http-error {
+    egress-denied(string),
+    placeholder-denied(string),
+    placeholder-unknown(string),
+    placeholder-no-user-context,
+    upstream-error(string),
+  }
+
+  call: func(req: request) -> result<response, http-error>;
+}

@@ -1,0 +1,44 @@
+package host:interfaces@2.4.0;
+
+// Hand-authored from the official docs (docs.terminal3.io):
+// the placeholders tip documents this interface verbatim —
+// hwp::call(&hwp::Request { method: hwp::Verb::Post, url, headers,
+// payload }) -> response with resp.code / resp.payload, and HttpError
+// with exactly these five variants (the doc's format_http_error matches
+// all five, no wildcard arm).
+// SealDrop v1 does not send PII upstream, so it calls plain `http` for
+// public RPC reads; this import is what puts the contract in the
+// tenant-http-placeholders world.
+interface http-with-placeholders {
+  enum verb {
+    get,
+    post,
+    put,
+    patch,
+    delete,
+    head,
+    options,
+  }
+
+  record request {
+    method: verb,
+    url: string,
+    headers: option<list<tuple<string, string>>>,
+    payload: option<list<u8>>,
+  }
+
+  record response {
+    code: u16,
+    payload: list<u8>,
+  }
+
+  variant http-error {
+    egress-denied(string),
+    placeholder-denied(string),
+    placeholder-unknown(string),
+    placeholder-no-user-context,
+    upstream-error(string),
+  }
+
+  call: func(req: request) -> result<response, http-error>;
+}

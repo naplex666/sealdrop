@@ -1,0 +1,16 @@
+# SealDrop gitleaks allowlist.
+# The only generic-api-key hits in this repo are PUBLIC Ethereum addresses,
+# not secrets — verified by hand 27 Nov 2026:
+# - 0xE1F0379D23542E54e387d28811490a9bD8b33772 — public demo wallet in the
+#   example record (the operator's public BAW wallet, already public).
+# - 0x55d398326f99059fF775485246999027B3197955 — the BSC USDT token
+#   contract, a well-known public address.
+# Real keys (T3N_API_KEY, AGENT_API_KEY) are never in this repo: .env is
+# git-ignored and the web app only accepts a key typed by the user at
+# runtime, kept in sessionStorage.
+[allowlist]
+description = "Public Ethereum addresses (demo wallet, BSC USDT token) — not secrets."
+regexes = [
+  "0xE1F0379D23542E54e387d28811490a9bD8b33772",
+  "0x55d398326f99059fF775485246999027B3197955",
+]

@@ -1,0 +1,14 @@
+package host:interfaces@2.4.0;
+
+// Hand-authored from the official docs (docs.terminal3.io):
+// the walkthrough's lib.rs uses these three calls, and their shapes are
+// fixed by the documented Rust usage:
+//   kv_store::put(&map, &key, &bytes)?;              // ok value discarded
+//   kv_store::get(&map, &key)?.ok_or_else(...);      // option<list<u8>>
+//   let deleted = kv_store::delete(&map, &key)?;     // bool
+// kv-store calls take the FULL map name: z:<hex tenant DID>:<tail>.
+interface kv-store {
+  put: func(map: string, key: string, value: list<u8>) -> result<_, string>;
+  get: func(map: string, key: string) -> result<option<list<u8>>, string>;
+  delete: func(map: string, key: string) -> result<bool, string>;
+}

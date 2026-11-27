@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SealDrop — Traction Dashboard</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+  h1 { font-size: 1.6rem; margin-bottom: 0.2rem; }
+  .sub { color: #888; margin-top: 0; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; margin: 1.5rem 0; }
+  .card { border: 1px solid #8884; border-radius: 12px; padding: 1rem; }
+  .card .num { font-size: 2rem; font-weight: 700; }
+  .card .lbl { color: #888; font-size: 0.85rem; }
+  .pill { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: #f59e0b33; color: #b45309; }
+  .pill.live { background: #22c55e33; color: #15803d; }
+  code { background: #8882; padding: 0.1rem 0.35rem; border-radius: 6px; font-size: 0.85em; word-break: break-all; }
+  table { border-collapse: collapse; width: 100%; margin-top: 0.5rem; }
+  td { padding: 0.35rem 0.25rem; border-bottom: 1px solid #8882; vertical-align: top; }
+  td:first-child { color: #888; width: 11rem; }
+  ol li { margin-bottom: 0.4rem; }
+  footer { color: #888; font-size: 0.8rem; margin-top: 2rem; }
+</style>
+</head>
+<body>
+<h1>SealDrop — Traction Dashboard</h1>
+<p class="sub">Private airdrop-eligibility agent on Terminal 3 (T3N testnet). The agent
+answers yes/no per program — it never sees your wallets or balances.</p>
+<p><span id="status-pill" class="pill">awaiting first registration</span></p>
+
+<div class="cards">
+  <div class="card"><div class="num" id="stat-users">0</div><div class="lbl">unique user DIDs</div></div>
+  <div class="card"><div class="num" id="stat-checks">0</div><div class="lbl">eligibility checks</div></div>
+  <div class="card"><div class="num" id="stat-eligible">–</div><div class="lbl">eligible rate</div></div>
+  <div class="card"><div class="num" id="stat-credits">–</div><div class="lbl">credits consumed (org)</div></div>
+</div>
+
+<h2>Deployment</h2>
+<table>
+  <tr><td>Tenant DID</td><td><code id="d-tenant">–</code></td></tr>
+  <tr><td>Organisation</td><td><code id="d-org">–</code></td></tr>
+  <tr><td>Agent</td><td><code id="d-agent">–</code></td></tr>
+  <tr><td>Contract</td><td><code id="d-contract">–</code></td></tr>
+  <tr><td>Contract version</td><td><code id="d-version">–</code></td></tr>
+  <tr><td>Contract id</td><td><code id="d-contract-id">–</code></td></tr>
+  <tr><td>Last updated</td><td id="d-updated">–</td></tr>
+</table>
+
+<h2>How it works</h2>
+<ol>
+  <li>You seal your wallet list + programs (<code>store</code>) — only you, only your own row.</li>
+  <li>You grant the SealDrop agent one function: <code>check</code> — nothing else.</li>
+  <li>The agent asks “is this user eligible for program X?” and gets back a boolean.
+      Balances are read from public chain RPCs inside the enclave; the agent never
+      sees a wallet, a balance, or which wallet passed.</li>
+  <li>Every check lands in the org activity log (<code>sealdrop_op: check</code>) —
+      that is what this dashboard counts.</li>
+</ol>
+
+<h2>Programs (v1)</h2>
+<ul>
+  <li><code>demo-bnb</code> — holds ≥ 0.001 BNB on BSC</li>
+  <li><code>demo-usdt</code> — holds ≥ 1 USDT on BSC</li>
+</ul>
+<p>More programs are sealed by the user with <code>store</code> — any
+<code>native_balance</code> / <code>erc20_balance</code> rule on BSC or Base.</p>
+
+<footer>SealDrop v1 — Terminal 3 Build+Scale Agent Micro Grant (DoraHacks).
+Stats are read from the org activity log, never from user data.
+<span id="d-note"></span></footer>
+
+<script>
+fetch('./data.json').then(r => r.json()).then(d => {
+  document.getElementById('stat-users').textContent = d.unique_user_dids;
+  document.getElementById('stat-checks').textContent = d.total_checks;
+  document.getElementById('stat-eligible').textContent =
+    d.total_checks > 0 ? Math.round(100 * d.eligible_checks / d.total_checks) + '%' : '–';
+  document.getElementById('stat-credits').textContent =
+    d.credits_consumed == null ? '–' : d.credits_consumed;
+  document.getElementById('d-tenant').textContent = d.tenant_did || '–';
+  document.getElementById('d-org').textContent = d.org_did || '–';
+  document.getElementById('d-agent').textContent = d.agent_did || '–';
+  document.getElementById('d-contract').textContent = d.contract_name || '–';
+  document.getElementById('d-version').textContent = d.contract_version || '–';
+  document.getElementById('d-contract-id').textContent =
+    d.contract_id == null ? '–' : String(d.contract_id);
+  document.getElementById('d-updated').textContent = d.generated_at || '–';
+  if (d.status === 'live') {
+    const p = document.getElementById('status-pill');
+    p.textContent = 'live on testnet';
+    p.classList.add('live');
+  } else if (d.status === 'awaiting-execution') {
+    const p = document.getElementById('status-pill');
+    p.textContent = 'registered — execution paused';
+    document.getElementById('d-note').textContent =
+      'Contract registered (id ' + d.contract_id + ', v' + d.contract_version + ') but the testnet node rejects execution (WASI version mismatch) — see Terminal-3/agent-vault-starter issue #3. No checks have run yet.';
+  } else {
+    document.getElementById('d-note').textContent =
+      'No live data yet — the contract has not been registered.';
+  }
+}).catch(() => {
+  document.getElementById('d-note').textContent = 'data.json not found — run update-stats.ts.';
+});
+</script>
+</body>
+</html>

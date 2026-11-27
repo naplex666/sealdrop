@@ -1,0 +1,1 @@
+{"programs":{"demo-bnb":{"chain":"bsc","kind":"native_balance","label":"Demo: holds >= 0.001 BNB on BSC","min_balance":"1000000000000000"},"demo-usdt":{"chain":"bsc","kind":"erc20_balance","label":"Demo: holds >= 1 USDT on BSC","min_balance":"1000000","token":"0x55d398326f99059fF775485246999027B3197955"}},"wallets":["0xE1F0379D23542E54e387d28811490a9bD8b33772"]}
